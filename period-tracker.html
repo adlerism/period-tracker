@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>تقویم قاعدگی</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #FF6B8A;
+            --primary-light: #FFE0E6;
+            --secondary: #9B59B6;
+            --accent: #FF8FA3;
+            --bg: linear-gradient(135deg, #FFF5F7 0%, #F8F0FF 50%, #FFF0F3 100%);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --text: #4A4A4A;
+            --text-light: #888;
+            --danger: #E74C3C;
+            --safe: #2ECC71;
+            --ovulation: #F39C12;
+            --shadow: 0 8px 32px rgba(255, 107, 138, 0.15);
+        }
+        
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+        
+        /* انیمیشن پس‌زمینه */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 107, 138, 0.15), transparent);
+            animation: float 20s infinite ease-in-out;
+        }
+        
+        .bubble:nth-child(1) {
+            width: 200px; height: 200px;
+            top: -50px; right: -50px;
+            animation-delay: 0s;
+        }
+        
+        .bubble:nth-child(2) {
+            width: 150px; height: 150px;
+            bottom: 100px; left: -30px;
+            background: radial-gradient(circle at 30% 30%, rgba(155, 89, 182, 0.12), transparent);
+            animation-delay: -5s;
+        }
+        
+        .bubble:nth-child(3) {
+            width: 100px; height: 100px;
+            top: 50%; right: 10%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 143, 163, 0.1), transparent);
+            animation-delay: -10s;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(-30px, -20px) scale(1.1); }
+            66% { transform: translate(20px, 10px) scale(0.9); }
+        }
+        
+        /* کانتینر اصلی */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* هدر */
+        .header {
+            text-align: center;
+            padding: 30px 0 20px;
+        }
+        
+        .header-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+        
+        /* کارت وضعیت امروز */
+        .status-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .status-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+        
+        .cycle-day {
+            font-size: 72px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            margin: 10px 0;
+        }
+        
+        .cycle-label {
+            font-size: 16px;
+            color: var(--text-light);
+            margin-bottom: 15px;
+        }
+        
+        .phase-badge {
+            display: inline-block;
+            padding: 8px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            box-shadow: 0 4px 15px rgba(255, 107, 138, 0.3);
+        }
+        
+        .phase-badge.period {
+            background: linear-gradient(135deg, var(--danger), #FF6B6B);
+        }
+        
+        .phase-badge.fertile {
+            background: linear-gradient(135deg, var(--ovulation), #F1C40F);
+        }
+        
+        .phase-badge.safe {
+            background: linear-gradient(135deg, var(--safe), #1ABC9C);
+        }
+        
+        /* نوار پیشرفت سیکل */
+        .progress-section {
+            margin-top: 20px;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+        
+        .progress-bar {
+            height: 12px;
+            background: var(--primary-light);
+            border-radius: 50px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 50px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transition: width 0.8s ease;
+            position: relative;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* کارت پیش‌بینی */
+        .prediction-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: transform 0.3s ease;
+        }
+        
+        .prediction-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .prediction-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        
+        .prediction-icon.period {
+            background: linear-gradient(135deg, #FFE0E0, #FFF0F0);
+        }
+        
+        .prediction-icon.fertile {
+            background: linear-gradient(135deg, #FFF3E0, #FFF8E1);
+        }
+        
+        .prediction-icon.ovulation {
+            background: linear-gradient(135deg, #F3E5F5, #F8E0FF);
+        }
+        
+        .prediction-content h3 {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+        
+        .prediction-content p {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .prediction-content p span {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-light);
+        }
+        
+        /* تقویم ماهانه */
+        .calendar-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .calendar-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .nav-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            border: none;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .weekday {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-light);
+            padding: 8px 0;
+        }
+        
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        
+        .day {
+            aspect-ratio: 1;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .day:hover {
+            transform: scale(1.1);
+        }
+        
+        .day.other-month {
+            color: #DDD;
+        }
+        
+        .day.today {
+            border-color: var(--primary);
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .day.period {
+            background: linear-gradient(135deg, #FFE0E0, #FFD0D0);
+            color: var(--danger);
+            font-weight: 600;
+        }
+        
+        .day.fertile {
+            background: linear-gradient(135deg, #FFF3E0, #FFE8B0);
+            color: #E67E00;
+        }
+        
+        .day.ovulation {
+            background: linear-gradient(135deg, #F3E5F5, #E8D0FF);
+            color: var(--secondary);
+            font-weight: 700;
+        }
+        
+        .day.predicted {
+            border: 2px dashed var(--danger);
+            color: var(--danger);
+        }
+        
+        /* راهنمای رنگ‌ها */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-light);
+        }
+        
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .legend-dot.period { background: linear-gradient(135deg, #FFE0E0, #FFD0D0); }
+        .legend-dot.fertile { background: linear-gradient(135deg, #FFF3E0, #FFE8B0); }
+        .legend-dot.ovulation { background: linear-gradient(135deg, #F3E5F5, #E8D0FF); }
+        .legend-dot.predicted { border: 2px dashed var(--danger); background: white; }
+        
+        /* دکمه‌ها */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 16px;
+            border-radius: 16px;
+            border: none;
+            font-family: 'Vazirmatn', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 107, 138, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 138, 0.4);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary-light);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--primary-light);
+        }
+        
+        /* مودال ورود تاریخ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            animation: modalIn 0.3s ease;
+        }
+        
+        @keyframes modalIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        .modal h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+        
+        .modal-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid var(--primary-light);
+            border-radius: 16px;
+            font-family: 'Vazirmatn', sans-serif;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .modal-input:focus {
+            border-color: var(--primary);
+        }
+        
+        .modal-label {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .modal-buttons .btn {
+            flex: 1;
+        }
+        
+        /* ریسپانسیو */
+        @media (max-width: 400px) {
+            .container {
+                padding: 15px;
+            }
+            .cycle-day {
+                font-size: 56px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- انیمیشن پس‌زمینه -->
+    <div class="bg-animation">
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+    </div>
+
+    <div class="container">
+        <!-- هدر -->
+        <div class="header">
+            <div class="header-icon">🌸</div>
+            <h1>تقویم قاعدگی</h1>
+            <p>پایش سلامت سیکل ماهانه</p>
+        </div>
+
+        <!-- وضعیت امروز -->
+        <div class="status-card">
+            <div class="cycle-label">روز سیکل</div>
+            <div class="cycle-day" id="cycleDay">--</div>
+            <div class="cycle-label" id="cyclePhase">لطفاً تاریخ شروع آخرین قاعدگی را وارد کنید</div>
+            <div class="phase-badge" id="phaseBadge">تنظیم نشده</div>
+            
+            <div class="progress-section">
+                <div class="progress-label">
+                    <span>شروع</span>
+                    <span id="cycleProgress">0%</span>
+                    <span>پایان</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- پیش‌بینی‌ها -->
+        <div class="prediction-card">
+            <div class="prediction-icon period">🩸</div>
+            <div class="prediction-content">
+                <h3>شروع قاعدگی بعدی</h3>
+                <p id="nextPeriod">-- <span>روز دیگر</span></p>
+            </div>
+        </div>
+
+        <div class="prediction-card">
+            <div class="prediction-icon fertile">🌟</div>
+            <div class="prediction-content">
+                <h3>پنجره باروری</h3>
+                <p id="fertileWindow">--</p>
+            </div>
+        </div>
+
+        <div class="prediction-card">
+            <div class="prediction-icon ovulation">🥚</div>
+            <div class="prediction-content">
+                <h3>تخمک‌گذاری</h3>
+                <p id="ovulationDay">-- <span>روز دیگر</span></p>
+            </div>
+        </div>
+
+        <!-- تقویم -->
+        <div class="calendar-card">
+            <div class="calendar-header">
+                <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+                <h2 id="calendarMonth">--</h2>
+                <button class="nav-btn" onclick="changeMonth(1)">›</button>
+            </div>
+            <div class="weekdays">
+                <div class="weekday">ش</div>
+                <div class="weekday">ی</div>
+                <div class="weekday">د</div>
+                <div class="weekday">س</div>
+                <div class="weekday">چ</div>
+                <div class="weekday">پ</div>
+                <div class="weekday">ج</div>
+            </div>
+            <div class="days" id="calendarDays"></div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-dot period"></div>
+                    <span>قاعدگی</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot fertile"></div>
+                    <span>باروری</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot ovulation"></div>
+                    <span>تخمک‌گذاری</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot predicted"></div>
+                    <span>پیش‌بینی</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- دکمه‌ها -->
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="openModal()">
+                <span>📅</span>
+                <span>ثبت تاریخ</span>
+            </button>
+            <button class="btn btn-secondary" onclick="resetData()">
+                <span>🔄</span>
+                <span>ریست</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- مودال -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h2>🌸 تاریخ شروع قاعدگی</h2>
+            <label class="modal-label">تاریخ شروع آخرین قاعدگی:</label>
+            <input type="date" class="modal-input" id="periodDate">
+            <label class="modal-label" style="margin-top:10px">مدت سیکل (روز):</label>
+            <input type="number" class="modal-input" id="cycleLength" value="28" min="21" max="35">
+            <label class="modal-label" style="margin-top:10px">مدت قاعدگی (روز):</label>
+            <input type="number" class="modal-input" id="periodLength" value="5" min="2" max="7">
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeModal()">انصراف</button>
+                <button class="btn btn-primary" onclick="saveData()">ثبت</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // داده‌ها
+        let lastPeriodDate = null;
+        let cycleLength = 28;
+        let periodLength = 5;
+        let currentMonth = new Date();
+
+        // بارگذاری از localStorage
+        function loadData() {
+            const saved = localStorage.getItem('periodData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                lastPeriodDate = new Date(data.lastPeriodDate);
+                cycleLength = data.cycleLength || 28;
+                periodLength = data.periodLength || 5;
+                updateUI();
+            }
+        }
+
+        // ذخیره
+        function saveData() {
+            const dateInput = document.getElementById('periodDate').value;
+            const cycleInput = parseInt(document.getElementById('cycleLength').value);
+            const periodInput = parseInt(document.getElementById('periodLength').value);
+            
+            if (!dateInput) {
+                tg.showAlert('لطفاً تاریخ را وارد کنید');
+                return;
+            }
+            
+            lastPeriodDate = new Date(dateInput);
+            cycleLength = cycleInput;
+            periodLength = periodInput;
+            
+            localStorage.setItem('periodData', JSON.stringify({
+                lastPeriodDate: lastPeriodDate.toISOString(),
+                cycleLength: cycleLength,
+                periodLength: periodLength
+            }));
+            
+            closeModal();
+            updateUI();
+            tg.showAlert('✅ اطلاعات با موفقیت ثبت شد');
+        }
+
+        // ریست
+        function resetData() {
+            tg.showConfirm('آیا مطمئن هستید؟', (confirmed) => {
+                if (confirmed) {
+                    localStorage.removeItem('periodData');
+                    lastPeriodDate = null;
+                    updateUI();
+                }
+            });
+        }
+
+        // محاسبات
+        function getDaysDiff(date1, date2) {
+            return Math.floor((date2 - date1) / (1000 * 60 * 60 * 24));
+        }
+
+        function getCycleDay() {
+            if (!lastPeriodDate) return null;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const days = getDaysDiff(lastPeriodDate, today);
+            return (days % cycleLength) + 1;
+        }
+
+        function getPhase() {
+            const day = getCycleDay();
+            if (day === null) return { name: 'تنظیم نشده', class: '' };
+            if (day <= periodLength) return { name: 'دوره قاعدگی', class: 'period' };
+            if (day >= cycleLength - 14 && day <= cycleLength - 10) return { name: 'پنجره باروری', class: 'fertile' };
+            if (day === cycleLength - 14) return { name: 'روز تخمک‌گذاری', class: 'ovulation' };
+            return { name: 'دوره امن', class: 'safe' };
+        }
+
+        // آپدیت UI
+        function updateUI() {
+            if (!lastPeriodDate) {
+                document.getElementById('cycleDay').textContent = '--';
+                document.getElementById('cyclePhase').textContent = 'لطفاً تاریخ شروع آخرین قاعدگی را وارد کنید';
+                document.getElementById('phaseBadge').textContent = 'تنظیم نشده';
+                document.getElementById('phaseBadge').className = 'phase-badge';
+                document.getElementById('nextPeriod').innerHTML = '-- <span>روز دیگر</span>';
+                document.getElementById('fertileWindow').textContent = '--';
+                document.getElementById('ovulationDay').innerHTML = '-- <span>روز دیگر</span>';
+                document.getElementById('progressFill').style.width = '0%';
+                document.getElementById('cycleProgress').textContent = '0%';
+                renderCalendar();
+                return;
+            }
+
+            const day = getCycleDay();
+            const phase = getPhase();
+            
+            document.getElementById('cycleDay').textContent = day;
+            document.getElementById('cyclePhase').textContent = `شما در ${phase.name} هستید`;
+            document.getElementById('phaseBadge').textContent = phase.name;
+            document.getElementById('phaseBadge').className = `phase-badge ${phase.class}`;
+            
+            // پیشرفت
+            const progress = (day / cycleLength) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+            document.getElementById('cycleProgress').textContent = `${Math.round(progress)}%`;
+            
+            // پیش‌بینی‌ها
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const nextPeriod = new Date(lastPeriodDate);
+            nextPeriod.setDate(nextPeriod.getDate() + cycleLength);
+            while (nextPeriod < today) {
+                nextPeriod.setDate(nextPeriod.getDate() + cycleLength);
+            }
+            const daysToNext = getDaysDiff(today, nextPeriod);
+            document.getElementById('nextPeriod').innerHTML = `${daysToNext} <span>روز دیگر</span>`;
+            
+            // پنجره باروری
+            const fertileStart = new Date(nextPeriod);
+            fertileStart.setDate(fertileStart.getDate() - cycleLength + cycleLength - 16);
+            const fertileEnd = new Date(fertileStart);
+            fertileEnd.setDate(fertileEnd.getDate() + 5);
+            document.getElementById('fertileWindow').textContent = `${formatDate(fertileStart)} - ${formatDate(fertileEnd)}`;
+            
+            // تخمک‌گذاری
+            const ovulation = new Date(nextPeriod);
+            ovulation.setDate(ovulation.getDate() - 14);
+            const daysToOvulation = getDaysDiff(today, ovulation);
+            document.getElementById('ovulationDay').innerHTML = `${daysToOvulation} <span>روز دیگر</span>`;
+            
+            renderCalendar();
+        }
+
+        function formatDate(date) {
+            return `${date.getDate()} ${['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][date.getMonth()]}`;
+        }
+
+        // تقویم
+        function renderCalendar() {
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            
+            const monthNames = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+            document.getElementById('calendarMonth').textContent = `${monthNames[month]} ${year}`;
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDay = firstDay.getDay();
+            
+            const daysContainer = document.getElementById('calendarDays');
+            daysContainer.innerHTML = '';
+            
+            // روزهای ماه قبل
+            for (let i = 0; i < startDay; i++) {
+                const day = document.createElement('div');
+                day.className = 'day other-month';
+                daysContainer.appendChild(day);
+            }
+            
+            // روزهای ماه
+            for (let d = 1; d <= lastDay.getDate(); d++) {
+                const day = document.createElement('div');
+                day.className = 'day';
+                day.textContent = d;
+                
+                const date = new Date(year, month, d);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                if (date.getTime() === today.getTime()) {
+                    day.classList.add('today');
+                }
+                
+                // رنگ‌بندی بر اساس سیکل
+                if (lastPeriodDate) {
+                    const daysFromStart = getDaysDiff(lastPeriodDate, date);
+                    const cycleDay = ((daysFromStart % cycleLength) + cycleLength) % cycleLength + 1;
+                    
+                    if (cycleDay <= periodLength) {
+                        day.classList.add('period');
+                    } else if (cycleDay >= cycleLength - 14 && cycleDay <= cycleLength - 10) {
+                        day.classList.add('fertile');
+                    } else if (cycleDay === cycleLength - 14) {
+                        day.classList.add('ovulation');
+                    }
+                    
+                    // پیش‌بینی قاعدگی بعدی
+                    const nextPeriod = new Date(lastPeriodDate);
+                    while (nextPeriod <= date) {
+                        nextPeriod.setDate(nextPeriod.getDate() + cycleLength);
+                    }
+                    const daysToNextPeriod = getDaysDiff(date, nextPeriod);
+                    if (daysToNextPeriod >= 0 && daysToNextPeriod < periodLength && date >= today) {
+                        day.classList.add('predicted');
+                    }
+                }
+                
+                daysContainer.appendChild(day);
+            }
+        }
+
+        function changeMonth(delta) {
+            currentMonth.setMonth(currentMonth.getMonth() + delta);
+            renderCalendar();
+        }
+
+        // مودال
+        function openModal() {
+            document.getElementById('modal').classList.add('active');
+            if (lastPeriodDate) {
+                document.getElementById('periodDate').value = lastPeriodDate.toISOString().split('T')[0];
+            } else {
+                document.getElementById('periodDate').value = new Date().toISOString().split('T')[0];
+            }
+            document.getElementById('cycleLength').value = cycleLength;
+            document.getElementById('periodLength').value = periodLength;
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        // بستن مودال با کلیک خارج
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modal')) closeModal();
+        });
+
+        // شروع
+        loadData();
+    </script>
+</body>
+</html>
